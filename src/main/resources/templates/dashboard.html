@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bank Account Management UI</title>
+    <style>
+        :root { --bg: #f3f4f6; --card: #ffffff; --primary: #1e3a8a; --accent: #059669; --danger: #dc2626; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 30px; color: #1f2937; }
+        .wrapper { max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 2px solid #e5e7eb; margin-bottom: 30px; }
+        .layout { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+        .card { background: var(--card); padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
+        .balance { font-size: 2.5rem; font-weight: bold; color: var(--primary); margin: 15px 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #4b5563; }
+        input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; background: var(--primary); color: white; padding: 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #111827; }
+        .logout-btn { background: #374151; padding: 8px 16px; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 0.9rem; }
+        .logout-btn:hover { background: var(--danger); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; color: #4b5563; }
+        .alert { padding: 15px; border-radius: 6px; margin-bottom: 25px; font-weight: 500; }
+        .err { background: #fee2e2; color: #991b1b; }
+        .succ { background: #d1fae5; color: #065f46; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <div class="header" th:if="${account != null}">
+        <div>
+            <h1>ანგარიშების მართვის სისტემა</h1>
+            <p>მომხმარებელი: <strong th:text="${account.username}">user</strong> | ანგარიში: <strong th:text="${account.accountNumber}">GE00TB0000000000</strong> (<span th:text="${account.accountType}">CHECKING</span>)</p>
+        </div>
+        <div>
+            <a th:href="@{/logout}" class="logout-btn">გამოსვლა (Logout)</a>
+        </div>
+    </div>
+
+    <div th:if="${param.error}" class="alert err" th:text="${param.error}">შეცდომა</div>
+    <div th:if="${param.success}" class="alert succ">ტრანზაქცია წარმატებით დასრულდა!</div>
+    <div th:if="${errorMessage}" class="alert err" th:text="${errorMessage}">შეცდომა</div>
+
+    <div class="layout" th:if="${account != null}">
+        <div>
+            <div class="card">
+                <h3>ხელმისაწვდომი ბალანსი</h3>
+                <div class="balance" th:text="'$' + ${account.balance}">$0.00</div>
+                <p style="color: #6b7280; margin: 0;">სისტემური ვალუტა: USD</p>
+            </div>
+            <br>
+            <div class="card">
+                <h3>ახალი ტრანზაქცია</h3>
+                <form th:action="@{/dashboard/transfer}" method="POST">
+                    <input type="hidden" name="sourceNumber" th:value="${account.accountNumber}">
+                    <div class="form-group">
+                        <label>მიმღების ანგარიში</label>
+                        <input type="text" name="destinationNumber" required placeholder="მაგ: GE22TB0987654321">
+                    </div>
+                    <div class="form-group">
+                        <label>თანხა ($)</label>
+                        <input type="number" step="0.01" name="amount" required min="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>დანიშნულება</label>
+                        <input type="text" name="description" placeholder="მაგ: კომუნალური გადასახადი">
+                    </div>
+                    <button type="submit">გადარიცხვის შესრულება</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>ტრანზაქციების ისტორია (Audit Trail)</h3>
+            <table>
+                <thead>
+                <tr>
+                    <th>თარიღი</th>
+                    <th>ტიპი</th>
+                    <th>დანიშნულება</th>
+                    <th>თანხა</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="tx : ${history}">
+                    <td th:text="${#temporals.format(tx.timestamp, 'yyyy-MM-dd HH:mm')}">2026-05-31</td>
+                    <td th:text="${tx.transactionType}">TRANSFER</td>
+                    <td th:text="${tx.description}">აღწერა</td>
+                    <td th:text="${tx.sourceAccount.id == account.id ? '-' : '+' } + '$' + ${tx.amount}"
+                        th:style="${tx.sourceAccount.id == account.id ? 'color: var(--danger); font-weight:600;' : 'color: var(--accent); font-weight:600;'}">
+                        $0.00
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(history)}">
+                    <td colspan="4" style="text-align: center; color: #9ca3af;">ისტორია ცარიელია.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>
