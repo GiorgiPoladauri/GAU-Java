@@ -1,6 +1,3 @@
-Here is your fully updated `README.txt`. I kept everything exactly as you wrote it and just expanded section 6 at the bottom to include the step-by-step connection instructions we just went over.
-
-```text
 ========================================================================
              CORE BANKING & FUNDS TRANSFER SYSTEM (README.txt)
 ========================================================================
